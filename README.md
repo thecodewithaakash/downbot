@@ -32,7 +32,23 @@ When two requests try to renew the same session, only one should succeed. The ba
 
 ## Verification
 
-I ran 19 frontend tests with Vitest and React Testing Library covering stream parsing, session refresh, and chat rendering. The next backend test I would add is a two-account check that attempts to load another user's thread and verifies that no message content is returned.
+The frontend suite covers stream parsing, session refresh and chat rendering. Backend tests exercise authentication, token rotation, data access and the HTTP contracts below.
+
+### API contract testing
+
+Run `node --test backend/test/auth.contract.test.js` from the repository root, or use `npm test` to include the full suite. The [Supertest suite](backend/test/auth.contract.test.js) uses an isolated MongoDB instance with production response settings and placeholder provider keys. It does not call live AI services.
+
+The [Zod contracts](backend/auth.contract.js) describe the v1 client’s expected JSON independently of the server serializers. The tests verify HTTP status codes, JSON content type, cache policy and refresh cookie attributes alongside the following response shapes.
+
+| Endpoint under /api/v1/auth | Expected result |
+| --- | --- |
+| POST /register | 201 session or 422 field errors |
+| POST /login | 200 session |
+| GET /me | 200 public profile or 401 without private diagnostics |
+| POST /refresh | 200 session with a rotated cookie |
+| POST /logout | 200 empty data object and cleared cookie |
+
+Strict schemas reject missing fields, incompatible types and unexpected properties such as password hashes. Review any schema change against the frontend before updating these contracts.
 
 ## Run locally
 
