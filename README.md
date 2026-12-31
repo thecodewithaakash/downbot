@@ -1,6 +1,6 @@
 # Downbot
 
-**Backend case study · Node.js · Express · MongoDB · LangChain**
+**Backend application · Node.js · Express · MongoDB · LangChain**
 
 Downbot lets a signed-in user start a chat, watch the answer arrive, and reopen the conversation later. The design separates two kinds of state. MongoDB holds conversation history, while the browser tracks the reply still arriving over the network.
 
@@ -34,6 +34,19 @@ When two requests try to renew the same session, only one should succeed. The ba
 
 I ran 19 frontend tests with Vitest and React Testing Library covering stream parsing, session refresh, and chat rendering. The next backend test I would add is a two-account check that attempts to load another user's thread and verifies that no message content is returned.
 
----
+## Run locally
 
-[Portfolio](https://github.com/thecodewithaakash) · Public engineering write-up only. Source code is private.
+Use Node.js 22.22 or newer, npm and a running MongoDB instance.
+
+1. Run `npm ci` from the repository root.
+2. Copy `backend/.env.example` to `backend/.env`. Set two different JWT secrets. Generate each separately with `node -e "console.log(require('node:crypto').randomBytes(48).toString('hex'))"`.
+3. Set the Groq key for conversation titles and the Cohere key for chat. Leave the Tavily URL blank unless you want web search. Keep the API on port 3000 to match the Vite proxy.
+4. Run `npm run dev` and open http://127.0.0.1:5173.
+
+Run `npm test` for the backend and frontend suites. Tests use a temporary MongoDB instance and require no provider keys. On first use, MongoDB Memory Server may download a MongoDB binary. Run `npm run build` to build the web client.
+
+## Authentication
+
+Protected routes verify the access token and load the current account. The profile endpoint returns only the public ID, name, email and creation time. A deleted account cannot use an unexpired access token.
+
+[Portfolio](https://github.com/thecodewithaakash)
