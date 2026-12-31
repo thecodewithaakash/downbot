@@ -47,6 +47,7 @@ export async function handleMessage(req, res, next) {
     const { title } = await generateTitle(content);
 
     conversation = await createConversation({ user: user.id, title });
+    await req.app.locals.conversationsCache?.changed(user.id);
   } else {
     conversation = await findConversationByIdAndUser(conversationId, user.id);
     if (!conversation) {
@@ -152,7 +153,7 @@ export async function handleMessage(req, res, next) {
  */
 export async function getAllConversations(req, res) {
   const user = req.user;
-  const conversations = await findConversationsByUser(user.id);
+  const conversations = await (req.app.locals.conversationsCache?.list(user.id) ?? findConversationsByUser(user.id));
   return sendSuccess(res, 200, "Conversations fetched successfully", {
     conversations,
   });

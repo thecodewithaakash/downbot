@@ -66,3 +66,11 @@ Run `npm test` for the backend and frontend suites. Tests use a temporary MongoD
 Protected routes verify the access token and load the current account. The profile endpoint returns only the public ID, name, email and creation time. A deleted account cannot use an unexpired access token.
 
 [Portfolio](https://github.com/thecodewithaakash)
+
+### Redis caching and BullMQ
+
+Set `REDIS_URL=redis://127.0.0.1:6379` in backend/.env to enable the in-process worker and per-user conversation list cache. Use a private Redis 7+ instance with noeviction and enough memory for queues. Leave the variable empty for MongoDB-only operation.
+
+GET lists use a 60-second TTL. Creating a conversation invalidates its owner's list and enqueues a refresh with three attempts and exponential backoff. Job data contains only the owner ID and revision. A revision check prevents an older read from replacing newer results. Redis stores conversation metadata including titles. Message bodies and authentication tokens are excluded. If Redis is unreachable, reads fall back to MongoDB. A missed invalidation can leave a stale list for up to 60 seconds after recovery.
+
+For the full test suite set `TEST_REDIS_URL` to a disposable Redis instance and run `npm test`. Integration tests use unique queue names and leave queue metadata in that instance. Without this variable the Redis integration tests are skipped.

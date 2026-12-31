@@ -1,9 +1,12 @@
+import { conversationCache } from './services/conversationCache.js';
+import { findConversationsByUser } from './DAO/conversation.dao.js';
 import app from './app.js';
 import { env } from './config/env.js';
 import { connectDB, disconnectDB } from './config/db.js';
 
 try {
   await connectDB();
+  app.locals.conversationsCache = conversationCache(process.env.REDIS_URL, findConversationsByUser);
   const server = app.listen(env.port, () => {
     console.info(`Downbot API listening on http://localhost:${env.port}`);
   });
@@ -22,6 +25,7 @@ try {
     }, 10000).unref();
     server.close(async () => {
       try {
+        await app.locals.conversationsCache?.close();
         await disconnectDB();
         clearTimeout(timeout);
       } catch (error) {
@@ -33,6 +37,7 @@ try {
   process.on('SIGINT', shutdown);
   process.on('SIGTERM', shutdown);
 } catch (error) {
+  await app.locals.conversationsCache?.close();
   console.error('Unable to start Downbot API:', error);
   process.exitCode = 1;
 }
